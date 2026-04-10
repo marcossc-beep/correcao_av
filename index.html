@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Corretor Pro - Modo Dinâmico</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background-color: #eef2f7; }
+        .card { background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 8px 30px rgba(0,0,0,0.1); text-align: center; width: 450px; border-top: 8px solid #1a73e8; }
+        h2 { color: #1a73e8; margin-bottom: 5px; }
+        .status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; margin-bottom: 20px; font-weight: bold; }
+        .config-mode { background: #fff3cd; color: #856404; }
+        .ready-mode { background: #d4edda; color: #155724; }
+        input { width: 100%; padding: 15px; font-size: 1.4rem; border: 2px solid #ced4da; border-radius: 10px; text-transform: uppercase; text-align: center; box-sizing: border-box; transition: 0.3s; }
+        input:focus { border-color: #1a73e8; outline: none; box-shadow: 0 0 8px rgba(26,115,232,0.3); }
+        .result-box { margin: 25px 0; padding: 15px; border-radius: 10px; background: #f8f9fa; display: none; }
+        .nota { font-size: 3.5rem; color: #1a73e8; font-weight: 800; display: block; }
+        button { background: #1a73e8; color: white; border: none; padding: 12px 25px; border-radius: 8px; cursor: pointer; font-size: 1rem; width: 100%; margin-top: 10px; font-weight: bold; }
+        button:hover { background: #1557b0; }
+        .hint { font-size: 0.85rem; color: #6c757d; margin-top: 15px; }
+        .gabarito-fixo { font-family: monospace; letter-spacing: 3px; background: #eee; padding: 5px; border-radius: 4px; display: none; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Corretor de Provas</h2>
+    <div id="status" class="status-badge config-mode">PASSO 1: Cadastrar Gabarito</div>
+    
+    <div id="gabaritoDisplay" class="gabarito-fixo"></div>
+
+    <input type="text" id="mainInput" maxlength="11" placeholder="Ex: ABCDA..." autofocus>
+    
+    <div id="resultBox" class="result-box">
+        <span class="hint">Nota do Aluno:</span>
+        <span id="notaFinal" class="nota">0,0</span>
+        <div id="acertosCount" style="color: #666;">Acertos: 0/11</div>
+    </div>
+
+    <button id="btnAcao" onclick="processar()">Salvar Gabarito Mestre</button>
+    
+    <div class="hint" id="instrucao">Digite os 11 caracteres da prova oficial e aperte Enter.</div>
+</div>
+
+<script>
+    let gabaritoMestre = "";
+    // Pesos baseados na pontuação da AV1 [cite: 4, 32, 54, 68, 78, 88, 121, 131, 142, 192, 246]
+    const pesos = [1.0, 1.0, 1.0, 0.5, 1.0, 1.0, 0.5, 0.5, 1.5, 1.5, 0.5]; 
+
+    const input = document.getElementById('mainInput');
+    const btn = document.getElementById('btnAcao');
+    const status = document.getElementById('status');
+    const resultBox = document.getElementById('resultBox');
+    const gabDisplay = document.getElementById('gabaritoDisplay');
+    const instrucao = document.getElementById('instrucao');
+
+    // Função que decide o que fazer dependendo do estado
+    function processar() {
+        if (!gabaritoMestre) {
+            configurarGabarito();
+        } else {
+            proximoAluno();
+        }
+    }
+
+    function configurarGabarito() {
+        if (input.value.length < 11) {
+            alert("O gabarito precisa de 11 letras!");
+            return;
+        }
+        gabaritoMestre = input.value.toUpperCase();
+        
+        // Mudar interface para modo "Correção"
+        status.innerText = "PASSO 2: Corrigindo Alunos";
+        status.className = "status-badge ready-mode";
+        gabDisplay.innerText = "GABARITO: " + gabaritoMestre;
+        gabDisplay.style.display = "block";
+        resultBox.style.display = "block";
+        btn.innerText = "Próximo Aluno (Enter)";
+        instrucao.innerText = "Dê o refresh (F5) para trocar o Gabarito Mestre.";
+        
+        input.value = "";
+        input.placeholder = "Respostas do Aluno...";
+        input.focus();
+    }
+
+    // Escuta a digitação para calcular nota em tempo real (apenas após o gabarito estar pronto)
+    input.addEventListener('input', () => {
+        if (!gabaritoMestre) return;
+
+        const respostasAluno = input.value.toUpperCase();
+        let notaTotal = 0;
+        let acertos = 0;
+
+        for (let i = 0; i < respostasAluno.length; i++) {
+            if (respostasAluno[i] === gabaritoMestre[i]) {
+                notaTotal += pesos[i];
+                acertos++;
+            }
+        }
+
+        document.getElementById('notaFinal').innerText = notaTotal.toLocaleString('pt-BR', { minimumFractionDigits: 1 });
+        document.getElementById('acertosCount').innerText = `Acertos: ${acertos}/11`;
+    });
+
+    // Atalho Enter
+    input.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') processar();
+    });
+
+    function proximoAluno() {
+        input.value = "";
+        document.getElementById('notaFinal').innerText = "0,0";
+        document.getElementById('acertosCount').innerText = "Acertos: 0/11";
+        input.focus();
+    }
+</script>
+
+</body>
+</html>
