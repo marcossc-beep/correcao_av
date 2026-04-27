@@ -2,7 +2,7 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Corretor Pro - Gestão de Turmas</title>
+    <title>Corretor Pro - Gestão e Pesos</title>
     <style>
         :root {
             --primary: #1a73e8;
@@ -11,17 +11,29 @@
             --bg: #f8f9fa;
         }
         body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 20px; color: #3c4043; }
-        .container { max-width: 900px; margin: 0 auto; }
+        .container { max-width: 1000px; margin: 0 auto; }
         
-        /* Cards */
         .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.12); margin-bottom: 20px; }
         h1, h2 { color: var(--primary); margin-top: 0; }
 
-        /* Forms */
         .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
         input, select { padding: 12px; border: 2px solid #dadce0; border-radius: 8px; font-size: 1rem; }
         input:focus { border-color: var(--primary); outline: none; }
         
+        /* Grid de Pesos */
+        .pesos-container { 
+            display: grid; 
+            grid-template-columns: repeat(11, 1fr); 
+            gap: 5px; 
+            margin: 15px 0;
+            background: #f1f3f4;
+            padding: 15px;
+            border-radius: 10px;
+        }
+        .peso-item { text-align: center; }
+        .peso-item label { display: block; font-size: 0.7rem; font-weight: bold; margin-bottom: 5px; }
+        .peso-item input { padding: 5px; width: 40px; text-align: center; font-size: 0.9rem; }
+
         button { 
             background: var(--primary); color: white; border: none; padding: 12px 20px; 
             border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s;
@@ -30,21 +42,14 @@
         button.secondary { background: var(--secondary); }
         button.success { background: var(--success); }
 
-        /* View Management */
         .view { display: none; }
         .view.active { display: block; }
 
-        /* Correction Table */
         table { width: 100%; border-collapse: collapse; margin-top: 20px; }
         th, td { text-align: left; padding: 12px; border-bottom: 1px solid #eee; }
-        .status-pill { padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; }
-        .pendente { background: #feefc3; color: #b05a00; }
-        .corrigido { background: #e6f4ea; color: #1e8e3e; }
 
-        /* JSON Preview */
         pre { background: #202124; color: #ffab40; padding: 15px; border-radius: 8px; overflow-x: auto; font-size: 0.9rem; }
-        
-        .gabarito-banner { background: #e8f0fe; padding: 10px; border-radius: 8px; font-family: monospace; letter-spacing: 2px; margin-bottom: 15px; }
+        .gabarito-banner { background: #e8f0fe; padding: 10px; border-radius: 8px; font-family: monospace; letter-spacing: 2px; margin-bottom: 15px; font-weight: bold; }
     </style>
 </head>
 <body>
@@ -53,10 +58,9 @@
     
     <div id="view-dashboard" class="view active">
         <div class="card">
-            <h1>Minhas Provas Corrigidas</h1>
+            <h1>Provas Corrigidas</h1>
             <button onclick="showView('view-cadastro')">+ Nova Correção de Prova</button>
-            <div id="lista-provas">
-                </div>
+            <div id="lista-provas"></div>
         </div>
     </div>
 
@@ -64,51 +68,59 @@
         <div class="card">
             <h2>Configurar Nova Prova</h2>
             <div class="grid-form">
-                <input type="text" id="nomeProva" placeholder="Ex: Avaliação Mensal de Física">
+                <input type="text" id="nomeProva" placeholder="Nome da Prova (Ex: AV2 Biologia)">
                 <select id="selectTurma">
                     <option value="">Selecione a Turma</option>
-                    <option value="2B">Turma 2B</option>
-                    <option value="2C">Turma 2C</option>
-                    <option value="3B">Turma 3B</option>
-                    <option value="3C">Turma 3C</option>
+                    <option value="2B">2B</option>
+                    <option value="2C">2C</option>
+                    <option value="3B">3B</option>
+                    <option value="3C">3C</option>
                 </select>
             </div>
+
+            <label>Defina o Peso de cada Questão (Q1 até Q11):</label>
+            <div class="pesos-container" id="containerPesos">
+                </div>
+
             <div style="margin-bottom: 15px;">
-                <label>Gabarito Oficial (11 caracteres):</label>
-                <input type="text" id="gabaritoMestre" maxlength="11" style="width: 100%; text-transform: uppercase; font-family: monospace; letter-spacing: 5px;">
+                <label>Gabarito Oficial (11 letras):</label>
+                <input type="text" id="gabaritoMestre" maxlength="11" style="width: 100%; text-transform: uppercase; font-family: monospace; letter-spacing: 5px;" placeholder="ABCDE...">
             </div>
-            <button class="success" onclick="iniciarCorrecao()">Iniciar Correção</button>
-            <button class="secondary" onclick="showView('view-dashboard')">Cancelar</button>
+            
+            <button class="success" onclick="iniciarCorrecao()">Começar Correção</button>
+            <button class="secondary" onclick="showView('view-dashboard')">Voltar</button>
         </div>
     </div>
 
     <div id="view-correcao" class="view">
         <div class="card">
-            <h2 id="displayNomeProva">Prova</h2>
+            <h2 id="displayNomeProva"></h2>
             <div id="displayGabarito" class="gabarito-banner"></div>
             
-            <div id="area-aluno" style="background: #f1f3f4; padding: 20px; border-radius: 10px; text-align: center;">
-                <h3 id="nomeAlunoAtual">Nome do Aluno</h3>
-                <p>Digite as alternativas do aluno:</p>
-                <input type="text" id="inputRespostas" maxlength="11" autofocus 
-                       style="font-size: 2rem; width: 300px; margin-bottom: 15px; text-transform: uppercase;">
-                <div id="feedbackNota" style="font-size: 1.2rem; font-weight: bold; margin-bottom: 10px;"></div>
-                <button onclick="salvarNotaAluno()" id="btnProximo">Salvar e Próximo (Enter)</button>
+            <div id="area-aluno" style="background: #f8f9fa; border: 2px solid #e8f0fe; padding: 30px; border-radius: 15px; text-align: center;">
+                <span style="color: #5f6368; text-transform: uppercase; font-size: 0.8rem;">Corrigindo agora:</span>
+                <h1 id="nomeAlunoAtual" style="margin: 10px 0 20px 0; color: #202124;"></h1>
+                
+                <input type="text" id="inputRespostas" maxlength="11" autocomplete="off"
+                       style="font-size: 2.5rem; width: 350px; border: 3px solid var(--primary); text-align: center; text-transform: uppercase; letter-spacing: 8px;">
+                
+                <div style="margin-top: 20px;">
+                    <button onclick="salvarNotaAluno()" style="padding: 15px 40px; font-size: 1.1rem;">Próximo Aluno (Enter)</button>
+                </div>
             </div>
 
-            <div style="margin-top: 20px;">
-                <progress id="progressoCorrecao" value="0" max="100" style="width: 100%;"></progress>
-                <p id="contadorAlunos">0/0 alunos corrigidos</p>
+            <div style="margin-top: 30px;">
+                <progress id="progressoCorrecao" value="0" max="100" style="width: 100%; height: 20px;"></progress>
+                <p id="contadorAlunos" style="text-align: center; font-weight: bold;">0/0 alunos</p>
             </div>
         </div>
     </div>
 
     <div id="view-resultado" class="view">
         <div class="card">
-            <h2>Correção Finalizada!</h2>
-            <p>O JSON abaixo contém os nomes e os conceitos finais calculados.</p>
+            <h2>Correção Concluída!</h2>
             <pre id="jsonOutput"></pre>
-            <button class="success" onclick="downloadJSON()">Baixar Arquivo JSON</button>
+            <button class="success" onclick="downloadJSON()">Baixar JSON</button>
             <button onclick="showView('view-dashboard')">Voltar ao Início</button>
         </div>
     </div>
@@ -116,7 +128,6 @@
 </div>
 
 <script>
-    // --- BANCO DE DADOS DAS TURMAS ---
     const turmasData = {
         "2C": ["Arthur da Silva Fischer","Arthur de Souza Nunes","Arthur Guedes Ferreira","Augusto Wagner de Jesus","Beatriz Weber","Bruno Pacheco da Silva","Clarice Corrêa","Davi Fernandes Machado","Davi Makcemiuk","Eloísa Perfeito Gonçalves","Gabrielly Cristine Heinz","Gabriel Volpato da Silva","Gustavo Willian Bonatto","Heitor Meneghel Gilz","Henrique Martins Eninger","Henrique Soares Stefenon","Ígor Petri Turnes","João Victor Rech Luz","João Vitor Portella de Oliveira","Joaquim Nunes de Resendes Seara","Kauê Soares de Abreu","Letícia dos Santos Bastos","Lucas Ouriques Correa","Lucas Soares Vieira Medeiros","Luiggi Kreusch da Silva","Luiz Otávio Horst do Nascimento","Marcos Alexandre Tasca Vieira","Maria Luiza Dutra Galimberti","Marina Menezes","Mateus Santos Meister","Nicolas Ferreira Branco","Nicolas Giliarde Silveira Lopes","Nicolas Redel Costa","Nicolas Stella da Costa","Paulo Victor Caldas Lisboa","Pedro Barreto de Quadros Evangelista","Pedro Henrique Heinz","Pedro Henrique Martins Moresco","Pedro Sergio de Oliveira","Thiago Pacheco Rathje","Vinícius Drozek","Vinicius Ferreira Gonçalves"],
         "2B": ["Amanda Martins de Castro","Ana Luiza Ferreira Souza","Arthur Adrian Detemano Morbelli","Arthur Gomez da Fonseca","Arthur José Piquetti","Barbara da Silva Raupp","Davi Bernardo Braz","Diogo Muriel da Silva","Enzo Vieira de Jesus","Felipe da Silva Martins","Gabriel Roque","Gianpietro Felipin Veras","Guilherme Xavier Soares","Gustavo Bruck Schutz","Gustavo Richard Mafra","Heitor Ventura Loureiro","Henrique Gomez da Fonseca","Henrique Marques de Souza","João Vitor Alves da Costa","Kaleb dos Santos Tuma","Lucas Martins Barbosa","Lucas Schlemper","Luis Gusttavo Silva","Luiz Felipe Silvestre Sebastião","Luiz Guilherme Périco Teles","Marcelo Barbosa de Medeiros","Maria Eduarda Marques Sales","Matheus de Oliveira Streck","Matheus de Souza","Miguel dos Santos Severo","Moisés Gabriel Souza Moura","Nicolas Borges Kalkmann","Pietro Goncalves Justino","Raul Rodolfi de Oliveira","Ruan Vinicius Oliveira da Silva","Samuel Candeia Carneiro","Sophia da Silva Bezerra","Victor Donadello Pereira","Ygor Mengotti de Oliveira"],
@@ -124,163 +135,148 @@
         "3B": ["Alexandre Bassoli de Castro","Arthur Alexandre Furlanetto","Augusto Búrigo Locks","Bernardo Marçal Costa","Eric Camilo de Souza","Felipe Ricardo de Sousa","Frederico Brasil Laiate","Fylipe Denazio Mello Júnior","Gabriel Nicolli Lozano Leonel","Gabriel Viana Guimarães Kuhnen","Giulia Scharman Henrique","Guilherme Dalsasso Machado","Gustavo Schmitz","Helena da Silva Martins","Helena Pangussat Bequi","Iago Carneiro de Medeiros","João Pedro Lopes","João Pedro Medeiros Guedes","José Renato Raposo Silva","José Vinicius Marques Correia","José Vitor Sabadini Medeiros","Kaio de Oliveira da Silva","Kaio Junckes Dilli","Lívia Jung Schäfer","Lucas Schveitzer Ventura","Maria Luiza Fonseca Gonzaga","Mateus Hoffmann da Silva","Matheus Cardoso Prado","Melissa Severo Silva","Nicolas Osvaldo Soares","Raul Laurentino de Souza","Ricardo Espindola Alves","Sofia Campos Godinho","Thiago Collin Martins","Vanessa Antonella Araújo Tres","Vinícius Ferreira Fernandes Marques Romero","Vinícius Moreira da Silva","Vitor Martinho Lofi"]
     };
 
-    const pesos = [1.0, 1.0, 1.0, 0.5, 1.0, 1.0, 0.5, 0.5, 1.5, 1.5, 0.5];
     let provaAtual = null;
 
-    // --- LÓGICA DE NAVEGAÇÃO ---
+    // Criar inputs de pesos automaticamente
+    const containerPesos = document.getElementById('containerPesos');
+    for(let i=1; i<=11; i++) {
+        containerPesos.innerHTML += `
+            <div class="peso-item">
+                <label>Q${i}</label>
+                <input type="number" step="0.1" class="input-peso" id="p${i}" value="1">
+            </div>
+        `;
+    }
+
     function showView(viewId) {
         document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
         document.getElementById(viewId).classList.add('active');
         if(viewId === 'view-dashboard') renderizarDashboard();
     }
 
-    // --- INICIAR NOVA PROVA ---
     function iniciarCorrecao() {
         const nome = document.getElementById('nomeProva').value;
         const turma = document.getElementById('selectTurma').value;
         const gabarito = document.getElementById('gabaritoMestre').value.toUpperCase();
+        
+        // Capturar Pesos
+        const pesosColetados = [];
+        for(let i=1; i<=11; i++) {
+            pesosColetados.push(parseFloat(document.getElementById(`p${i}`).value) || 0);
+        }
 
         if (!nome || !turma || gabarito.length < 11) {
-            alert("Preencha o nome, selecione a turma e insira o gabarito de 11 letras.");
+            alert("Preencha todos os campos corretamente.");
             return;
         }
 
         provaAtual = {
             id: Date.now(),
-            nome: nome,
-            turma: turma,
-            gabarito: gabarito,
-            resultados: turmasData[turma].map(nome => ({ nome: nome, conceito: "C", nota: 0, corrigido: false })),
+            nome, turma, gabarito,
+            pesos: pesosColetados,
+            maxPontos: pesosColetados.reduce((a, b) => a + b, 0),
+            resultados: turmasData[turma].map(n => ({ nome: n, conceito: "C" })),
             indiceAtual: 0
         };
 
-        prepararInterfaceCorrecao();
+        prepararInterface();
         showView('view-correcao');
     }
 
-    function prepararInterfaceCorrecao() {
-        document.getElementById('displayNomeProva').innerText = `${provaAtual.nome} - Turma ${provaAtual.turma}`;
-        document.getElementById('displayGabarito').innerText = `GABARITO MESTRE: ${provaAtual.gabarito}`;
-        atualizarAlunoAtual();
+    function prepararInterface() {
+        document.getElementById('displayNomeProva').innerText = `${provaAtual.nome} | Turma ${provaAtual.turma}`;
+        document.getElementById('displayGabarito').innerText = `GABARITO: ${provaAtual.gabarito}`;
+        atualizarAluno();
     }
 
-    function atualizarAlunoAtual() {
+    function atualizarAluno() {
         const aluno = provaAtual.resultados[provaAtual.indiceAtual];
         document.getElementById('nomeAlunoAtual').innerText = aluno.nome;
-        document.getElementById('inputRespostas').value = "";
-        document.getElementById('inputRespostas').focus();
-        document.getElementById('feedbackNota').innerText = "";
+        const input = document.getElementById('inputRespostas');
+        input.value = "";
+        input.focus();
         
-        // Atualizar progresso
         const total = provaAtual.resultados.length;
-        const progresso = (provaAtual.indiceAtual / total) * 100;
-        document.getElementById('progressoCorrecao').value = progresso;
-        document.getElementById('contadorAlunos').innerText = `${provaAtual.indiceAtual} de ${total} alunos corrigidos`;
+        document.getElementById('progressoCorrecao').value = (provaAtual.indiceAtual / total) * 100;
+        document.getElementById('contadorAlunos').innerText = `Aluno ${provaAtual.indiceAtual + 1} de ${total}`;
     }
 
-    // --- CÁLCULO DE NOTA E CONCEITO ---
     function calcularConceito(respostas) {
-        let nota = 0;
+        let notaObtida = 0;
         for (let i = 0; i < 11; i++) {
             if (respostas[i] === provaAtual.gabarito[i]) {
-                nota += pesos[i];
+                notaObtida += provaAtual.pesos[i];
             }
         }
         
-        // Lógica de conceito (Exemplo padrão escolar)
-        if (nota >= 9.0) return "A";
-        if (nota >= 7.0) return "B";
-        if (nota >= 5.0) return "C";
-        return "I"; // Insuficiente
+        const perc = (notaObtida / provaAtual.maxPontos) * 100;
+
+        // Lógica ABC: A (>=90%), B (>=70%), C (Resto)
+        if (perc >= 90) return "A";
+        if (perc >= 70) return "B";
+        return "C";
     }
 
     function salvarNotaAluno() {
-        const input = document.getElementById('inputRespostas').value.toUpperCase();
-        if (input.length < 11) {
-            alert("Digite as 11 respostas do aluno.");
-            return;
-        }
+        const resp = document.getElementById('inputRespostas').value.toUpperCase();
+        if (resp.length < 11) return;
 
-        const conceitoFinal = calcularConceito(input);
-        provaAtual.resultados[provaAtual.indiceAtual].conceito = conceitoFinal;
-        provaAtual.resultados[provaAtual.indiceAtual].corrigido = true;
-
+        provaAtual.resultados[provaAtual.indiceAtual].conceito = calcularConceito(resp);
         provaAtual.indiceAtual++;
 
         if (provaAtual.indiceAtual < provaAtual.resultados.length) {
-            atualizarAlunoAtual();
+            atualizarAluno();
         } else {
-            finalizarProva();
+            finalizar();
         }
     }
 
-    // Atalho de teclado para o Enter
     document.getElementById('inputRespostas').addEventListener('keypress', (e) => {
         if (e.key === 'Enter') salvarNotaAluno();
     });
 
-    // --- FINALIZAÇÃO E SALVAMENTO ---
-    function finalizarProva() {
-        // Salvar no LocalStorage
+    function finalizar() {
         let historico = JSON.parse(localStorage.getItem('historicoProvas') || '[]');
         historico.push(provaAtual);
         localStorage.setItem('historicoProvas', JSON.stringify(historico));
 
-        // Preparar JSON para exibição (apenas nome e conceito como solicitado)
-        const jsonSimples = provaAtual.resultados.map(r => ({
-            nome: r.nome,
-            conceito: r.conceito
-        }));
-
-        document.getElementById('jsonOutput').innerText = JSON.stringify(jsonSimples, null, 4);
+        const output = provaAtual.resultados.map(r => ({ nome: r.nome, conceito: r.conceito }));
+        document.getElementById('jsonOutput').innerText = JSON.stringify(output, null, 4);
         showView('view-resultado');
     }
 
     function renderizarDashboard() {
         const container = document.getElementById('lista-provas');
         const historico = JSON.parse(localStorage.getItem('historicoProvas') || '[]');
-        
         if (historico.length === 0) {
-            container.innerHTML = "<p>Nenhuma prova corrigida ainda.</p>";
+            container.innerHTML = "<p>Nenhuma prova cadastrada.</p>";
             return;
         }
-
-        let html = "<table><tr><th>Prova</th><th>Turma</th><th>Ações</th></tr>";
+        let html = "<table><tr><th>Prova</th><th>Turma</th><th>Ação</th></tr>";
         historico.reverse().forEach(p => {
-            html += `<tr>
-                <td>**${p.nome}**</td>
-                <td>${p.turma}</td>
-                <td><button onclick="verJSON(${p.id})">Ver JSON</button></td>
-            </tr>`;
+            html += `<tr><td>${p.nome}</td><td>${p.turma}</td>
+            <td><button onclick="baixarHistorico(${p.id})">JSON</button></td></tr>`;
         });
-        html += "</table>";
-        container.innerHTML = html;
+        container.innerHTML = html + "</table>";
     }
 
-    function verJSON(id) {
+    function baixarHistorico(id) {
         const historico = JSON.parse(localStorage.getItem('historicoProvas') || '[]');
-        const prova = historico.find(p => p.id === id);
-        const jsonSimples = prova.resultados.map(r => ({
-            nome: r.nome,
-            conceito: r.conceito
-        }));
-        document.getElementById('jsonOutput').innerText = JSON.stringify(jsonSimples, null, 4);
-        showView('view-resultado');
-    }
-
-    function downloadJSON() {
-        const data = document.getElementById('jsonOutput').innerText;
-        const blob = new Blob([data], { type: 'application/json' });
+        const p = historico.find(x => x.id === id);
+        const data = p.resultados.map(r => ({ nome: r.nome, conceito: r.conceito }));
+        const blob = new Blob([JSON.stringify(data, null, 4)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `correcao_${provaAtual.turma}_${provaAtual.nome.replace(/\s/g, '_')}.json`;
+        a.download = `resultado_${p.turma}.json`;
         a.click();
     }
 
-    // Inicializar
+    function downloadJSON() {
+        baixarHistorico(provaAtual.id);
+    }
+
     renderizarDashboard();
 </script>
-
 </body>
 </html>
