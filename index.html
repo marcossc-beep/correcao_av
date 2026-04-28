@@ -20,7 +20,6 @@
         input, select { padding: 12px; border: 2px solid #dadce0; border-radius: 8px; font-size: 1rem; }
         input:focus { border-color: var(--primary); outline: none; }
         
-        /* Grid de Pesos */
         .pesos-container { 
             display: grid; 
             grid-template-columns: repeat(11, 1fr); 
@@ -50,6 +49,14 @@
 
         pre { background: #202124; color: #ffab40; padding: 15px; border-radius: 8px; overflow-x: auto; font-size: 0.9rem; }
         .gabarito-banner { background: #e8f0fe; padding: 10px; border-radius: 8px; font-family: monospace; letter-spacing: 2px; margin-bottom: 15px; font-weight: bold; }
+        
+        #feedbackNota {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: var(--success);
+            margin: 15px 0;
+            min-height: 2.5rem;
+        }
     </style>
 </head>
 <body>
@@ -68,7 +75,7 @@
         <div class="card">
             <h2>Configurar Nova Prova</h2>
             <div class="grid-form">
-                <input type="text" id="nomeProva" placeholder="Nome da Prova (Ex: AV2 Biologia)">
+                <input type="text" id="nomeProva" placeholder="Nome da Prova">
                 <select id="selectTurma">
                     <option value="">Selecione a Turma</option>
                     <option value="2B">2B</option>
@@ -78,13 +85,12 @@
                 </select>
             </div>
 
-            <label>Defina o Peso de cada Questão (Q1 até Q11):</label>
-            <div class="pesos-container" id="containerPesos">
-                </div>
+            <label>Peso das Questões (Baseado no PDF):</label>
+            <div class="pesos-container" id="containerPesos"></div>
 
             <div style="margin-bottom: 15px;">
                 <label>Gabarito Oficial (11 letras):</label>
-                <input type="text" id="gabaritoMestre" maxlength="11" style="width: 100%; text-transform: uppercase; font-family: monospace; letter-spacing: 5px;" placeholder="ABCDE...">
+                <input type="text" id="gabaritoMestre" maxlength="11" style="width: 100%; text-transform: uppercase; font-family: monospace; letter-spacing: 5px;" placeholder="ADBDCACDABB">
             </div>
             
             <button class="success" onclick="iniciarCorrecao()">Começar Correção</button>
@@ -99,10 +105,12 @@
             
             <div id="area-aluno" style="background: #f8f9fa; border: 2px solid #e8f0fe; padding: 30px; border-radius: 15px; text-align: center;">
                 <span style="color: #5f6368; text-transform: uppercase; font-size: 0.8rem;">Corrigindo agora:</span>
-                <h1 id="nomeAlunoAtual" style="margin: 10px 0 20px 0; color: #202124;"></h1>
+                <h1 id="nomeAlunoAtual" style="margin: 10px 0 5px 0; color: #202124;"></h1>
                 
-                <input type="text" id="inputRespostas" maxlength="11" autocomplete="off"
-                       style="font-size: 2.5rem; width: 350px; border: 3px solid var(--primary); text-align: center; text-transform: uppercase; letter-spacing: 8px;">
+                <div id="feedbackNota"></div>
+                
+                <input type="text" id="inputRespostas" maxlength="11" autofocus autocomplete="off"
+                       style="font-size: 2.5rem; width: 400px; border: 3px solid var(--primary); text-align: center; text-transform: uppercase; letter-spacing: 8px;">
                 
                 <div style="margin-top: 20px;">
                     <button onclick="salvarNotaAluno()" style="padding: 15px 40px; font-size: 1.1rem;">Próximo Aluno (Enter)</button>
@@ -135,15 +143,17 @@
         "3B": ["Alexandre Bassoli de Castro","Arthur Alexandre Furlanetto","Augusto Búrigo Locks","Bernardo Marçal Costa","Eric Camilo de Souza","Felipe Ricardo de Sousa","Frederico Brasil Laiate","Fylipe Denazio Mello Júnior","Gabriel Nicolli Lozano Leonel","Gabriel Viana Guimarães Kuhnen","Giulia Scharman Henrique","Guilherme Dalsasso Machado","Gustavo Schmitz","Helena da Silva Martins","Helena Pangussat Bequi","Iago Carneiro de Medeiros","João Pedro Lopes","João Pedro Medeiros Guedes","José Renato Raposo Silva","José Vinicius Marques Correia","José Vitor Sabadini Medeiros","Kaio de Oliveira da Silva","Kaio Junckes Dilli","Lívia Jung Schäfer","Lucas Schveitzer Ventura","Maria Luiza Fonseca Gonzaga","Mateus Hoffmann da Silva","Matheus Cardoso Prado","Melissa Severo Silva","Nicolas Osvaldo Soares","Raul Laurentino de Souza","Ricardo Espindola Alves","Sofia Campos Godinho","Thiago Collin Martins","Vanessa Antonella Araújo Tres","Vinícius Ferreira Fernandes Marques Romero","Vinícius Moreira da Silva","Vitor Martinho Lofi"]
     };
 
+    // Pesos padrão conforme a prova AV1 Lógica de Programação
+    const pesosPadrao = [1.0, 1.0, 0.5, 1.0, 1.0, 1.0, 0.5, 0.5, 1.5, 1.0, 1.0];
+
     let provaAtual = null;
 
-    // Criar inputs de pesos automaticamente
     const containerPesos = document.getElementById('containerPesos');
     for(let i=1; i<=11; i++) {
         containerPesos.innerHTML += `
             <div class="peso-item">
                 <label>Q${i}</label>
-                <input type="number" step="0.1" class="input-peso" id="p${i}" value="1">
+                <input type="number" step="0.1" class="input-peso" id="p${i}" value="${pesosPadrao[i-1]}">
             </div>
         `;
     }
@@ -158,12 +168,8 @@
         const nome = document.getElementById('nomeProva').value;
         const turma = document.getElementById('selectTurma').value;
         const gabarito = document.getElementById('gabaritoMestre').value.toUpperCase();
-        
-        // Capturar Pesos
         const pesosColetados = [];
-        for(let i=1; i<=11; i++) {
-            pesosColetados.push(parseFloat(document.getElementById(`p${i}`).value) || 0);
-        }
+        for(let i=1; i<=11; i++) pesosColetados.push(parseFloat(document.getElementById(`p${i}`).value) || 0);
 
         if (!nome || !turma || gabarito.length < 11) {
             alert("Preencha todos os campos corretamente.");
@@ -175,7 +181,7 @@
             nome, turma, gabarito,
             pesos: pesosColetados,
             maxPontos: pesosColetados.reduce((a, b) => a + b, 0),
-            resultados: turmasData[turma].map(n => ({ nome: n, conceito: "C" })),
+            resultados: turmasData[turma].map(n => ({ nome: n, conceito: "C", nota: 0 })),
             indiceAtual: 0
         };
 
@@ -192,6 +198,7 @@
     function atualizarAluno() {
         const aluno = provaAtual.resultados[provaAtual.indiceAtual];
         document.getElementById('nomeAlunoAtual').innerText = aluno.nome;
+        document.getElementById('feedbackNota').innerText = ""; 
         const input = document.getElementById('inputRespostas');
         input.value = "";
         input.focus();
@@ -201,27 +208,40 @@
         document.getElementById('contadorAlunos').innerText = `Aluno ${provaAtual.indiceAtual + 1} de ${total}`;
     }
 
-    function calcularConceito(respostas) {
+    function calcularNotaParcial(respostas) {
         let notaObtida = 0;
-        for (let i = 0; i < 11; i++) {
+        for (let i = 0; i < respostas.length; i++) {
             if (respostas[i] === provaAtual.gabarito[i]) {
                 notaObtida += provaAtual.pesos[i];
             }
         }
-        
-        const perc = (notaObtida / provaAtual.maxPontos) * 100;
-
-        // Lógica ABC: A (>=90%), B (>=70%), C (Resto)
-        if (perc >= 90) return "A";
-        if (perc >= 70) return "B";
-        return "C";
+        return notaObtida;
     }
+
+    // Monitora a digitação para feedback instantâneo
+    document.getElementById('inputRespostas').addEventListener('input', (e) => {
+        const resp = e.target.value.toUpperCase();
+        if (resp.length > 0) {
+            const nota = calcularNotaParcial(resp);
+            document.getElementById('feedbackNota').innerText = `${nota.toFixed(1)} / ${provaAtual.maxPontos.toFixed(1)}`;
+        } else {
+            document.getElementById('feedbackNota').innerText = "";
+        }
+    });
 
     function salvarNotaAluno() {
         const resp = document.getElementById('inputRespostas').value.toUpperCase();
         if (resp.length < 11) return;
 
-        provaAtual.resultados[provaAtual.indiceAtual].conceito = calcularConceito(resp);
+        const notaFinal = calcularNotaParcial(resp);
+        const perc = (notaFinal / provaAtual.maxPontos) * 100;
+        
+        let conceito = "C";
+        if (perc >= 90) conceito = "A";
+        else if (perc >= 70) conceito = "B";
+
+        provaAtual.resultados[provaAtual.indiceAtual].conceito = conceito;
+        provaAtual.resultados[provaAtual.indiceAtual].nota = notaFinal;
         provaAtual.indiceAtual++;
 
         if (provaAtual.indiceAtual < provaAtual.resultados.length) {
@@ -240,7 +260,7 @@
         historico.push(provaAtual);
         localStorage.setItem('historicoProvas', JSON.stringify(historico));
 
-        const output = provaAtual.resultados.map(r => ({ nome: r.nome, conceito: r.conceito }));
+        const output = provaAtual.resultados.map(r => ({ nome: r.nome, nota: r.nota.toFixed(1), conceito: r.conceito }));
         document.getElementById('jsonOutput').innerText = JSON.stringify(output, null, 4);
         showView('view-resultado');
     }
@@ -253,7 +273,7 @@
             return;
         }
         let html = "<table><tr><th>Prova</th><th>Turma</th><th>Ação</th></tr>";
-        historico.reverse().forEach(p => {
+        historico.slice().reverse().forEach(p => {
             html += `<tr><td>${p.nome}</td><td>${p.turma}</td>
             <td><button onclick="baixarHistorico(${p.id})">JSON</button></td></tr>`;
         });
@@ -263,7 +283,7 @@
     function baixarHistorico(id) {
         const historico = JSON.parse(localStorage.getItem('historicoProvas') || '[]');
         const p = historico.find(x => x.id === id);
-        const data = p.resultados.map(r => ({ nome: r.nome, conceito: r.conceito }));
+        const data = p.resultados.map(r => ({ nome: r.nome, nota: r.nota.toFixed(1), conceito: r.conceito }));
         const blob = new Blob([JSON.stringify(data, null, 4)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
