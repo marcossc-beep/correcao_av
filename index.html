@@ -8,6 +8,7 @@
             --primary: #1a73e8;
             --secondary: #5f6368;
             --success: #1e8e3e;
+            --danger: #d93025;
             --bg: #f8f9fa;
         }
         body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 20px; color: #3c4043; }
@@ -40,6 +41,8 @@
         button:hover { background: #1557b0; }
         button.secondary { background: var(--secondary); }
         button.success { background: var(--success); }
+        button.danger { background: var(--danger); }
+        button.danger:hover { background: #a50e0e; }
 
         .view { display: none; }
         .view.active { display: block; }
@@ -112,8 +115,9 @@
                 <input type="text" id="inputRespostas" maxlength="11" autofocus autocomplete="off"
                        style="font-size: 2.5rem; width: 400px; border: 3px solid var(--primary); text-align: center; text-transform: uppercase; letter-spacing: 8px;">
                 
-                <div style="margin-top: 20px;">
+                <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: center;">
                     <button onclick="salvarNotaAluno()" style="padding: 15px 40px; font-size: 1.1rem;">Próximo Aluno (Enter)</button>
+                    <button class="danger" onclick="marcarFalta()" style="padding: 15px 20px; font-size: 1.1rem;">FALTOU</button>
                 </div>
             </div>
 
@@ -127,6 +131,7 @@
     <div id="view-resultado" class="view">
         <div class="card">
             <h2>Correção Concluída!</h2>
+            <p>Alunos ausentes foram removidos da lista final.</p>
             <pre id="jsonOutput"></pre>
             <button class="success" onclick="downloadJSON()">Baixar JSON</button>
             <button onclick="showView('view-dashboard')">Voltar ao Início</button>
@@ -143,9 +148,7 @@
         "3B": ["Alexandre Bassoli de Castro","Arthur Alexandre Furlanetto","Augusto Búrigo Locks","Bernardo Marçal Costa","Eric Camilo de Souza","Felipe Ricardo de Sousa","Frederico Brasil Laiate","Fylipe Denazio Mello Júnior","Gabriel Nicolli Lozano Leonel","Gabriel Viana Guimarães Kuhnen","Giulia Scharman Henrique","Guilherme Dalsasso Machado","Gustavo Schmitz","Helena da Silva Martins","Helena Pangussat Bequi","Iago Carneiro de Medeiros","João Pedro Lopes","João Pedro Medeiros Guedes","José Renato Raposo Silva","José Vinicius Marques Correia","José Vitor Sabadini Medeiros","Kaio de Oliveira da Silva","Kaio Junckes Dilli","Lívia Jung Schäfer","Lucas Schveitzer Ventura","Maria Luiza Fonseca Gonzaga","Mateus Hoffmann da Silva","Matheus Cardoso Prado","Melissa Severo Silva","Nicolas Osvaldo Soares","Raul Laurentino de Souza","Ricardo Espindola Alves","Sofia Campos Godinho","Thiago Collin Martins","Vanessa Antonella Araújo Tres","Vinícius Ferreira Fernandes Marques Romero","Vinícius Moreira da Silva","Vitor Martinho Lofi"]
     };
 
-    // Pesos padrão conforme a prova AV1 Lógica de Programação
     const pesosPadrao = [1.0, 1.0, 0.5, 1.0, 1.0, 1.0, 0.5, 0.5, 1.5, 1.0, 1.0];
-
     let provaAtual = null;
 
     const containerPesos = document.getElementById('containerPesos');
@@ -181,7 +184,7 @@
             nome, turma, gabarito,
             pesos: pesosColetados,
             maxPontos: pesosColetados.reduce((a, b) => a + b, 0),
-            resultados: turmasData[turma].map(n => ({ nome: n, conceito: "C", nota: 0 })),
+            resultados: turmasData[turma].map(n => ({ nome: n, conceito: "C", nota: 0, ausente: false })),
             indiceAtual: 0
         };
 
@@ -208,6 +211,12 @@
         document.getElementById('contadorAlunos').innerText = `Aluno ${provaAtual.indiceAtual + 1} de ${total}`;
     }
 
+    function marcarFalta() {
+        if(!provaAtual) return;
+        provaAtual.resultados[provaAtual.indiceAtual].ausente = true;
+        avancar();
+    }
+
     function calcularNotaParcial(respostas) {
         let notaObtida = 0;
         for (let i = 0; i < respostas.length; i++) {
@@ -218,7 +227,6 @@
         return notaObtida;
     }
 
-    // Monitora a digitação para feedback instantâneo
     document.getElementById('inputRespostas').addEventListener('input', (e) => {
         const resp = e.target.value.toUpperCase();
         if (resp.length > 0) {
@@ -242,8 +250,11 @@
 
         provaAtual.resultados[provaAtual.indiceAtual].conceito = conceito;
         provaAtual.resultados[provaAtual.indiceAtual].nota = notaFinal;
-        provaAtual.indiceAtual++;
+        avancar();
+    }
 
+    function avancar() {
+        provaAtual.indiceAtual++;
         if (provaAtual.indiceAtual < provaAtual.resultados.length) {
             atualizarAluno();
         } else {
@@ -260,7 +271,11 @@
         historico.push(provaAtual);
         localStorage.setItem('historicoProvas', JSON.stringify(historico));
 
-        const output = provaAtual.resultados.map(r => ({ nome: r.nome, nota: r.nota.toFixed(1), conceito: r.conceito }));
+        // Formato solicitado: apenas nome e conceito, filtrando os presentes
+        const output = provaAtual.resultados
+            .filter(r => !r.ausente)
+            .map(r => ({ nome: r.nome, conceito: r.conceito }));
+
         document.getElementById('jsonOutput').innerText = JSON.stringify(output, null, 4);
         showView('view-resultado');
     }
@@ -275,7 +290,7 @@
         let html = "<table><tr><th>Prova</th><th>Turma</th><th>Ação</th></tr>";
         historico.slice().reverse().forEach(p => {
             html += `<tr><td>${p.nome}</td><td>${p.turma}</td>
-            <td><button onclick="baixarHistorico(${p.id})">JSON</button></td></tr>`;
+            <td><button onclick="baixarHistorico(${p.id})">Baixar JSON</button></td></tr>`;
         });
         container.innerHTML = html + "</table>";
     }
@@ -283,7 +298,11 @@
     function baixarHistorico(id) {
         const historico = JSON.parse(localStorage.getItem('historicoProvas') || '[]');
         const p = historico.find(x => x.id === id);
-        const data = p.resultados.map(r => ({ nome: r.nome, nota: r.nota.toFixed(1), conceito: r.conceito }));
+        
+        const data = p.resultados
+            .filter(r => !r.ausente)
+            .map(r => ({ nome: r.nome, conceito: r.conceito }));
+
         const blob = new Blob([JSON.stringify(data, null, 4)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
