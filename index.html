@@ -2,7 +2,7 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Corretor Pro - Gestão e Pesos</title>
+    <title>Corretor Pro - Dinâmico</title>
     <style>
         :root {
             --primary: #1a73e8;
@@ -17,14 +17,14 @@
         .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.12); margin-bottom: 20px; }
         h1, h2 { color: var(--primary); margin-top: 0; }
 
-        .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
-        input, select { padding: 12px; border: 2px solid #dadce0; border-radius: 8px; font-size: 1rem; }
+        .grid-form { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        input, select { padding: 12px; border: 2px solid #dadce0; border-radius: 8px; font-size: 1rem; width: 100%; box-sizing: border-box; }
         input:focus { border-color: var(--primary); outline: none; }
         
         .pesos-container { 
             display: grid; 
-            grid-template-columns: repeat(11, 1fr); 
-            gap: 5px; 
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); 
+            gap: 10px; 
             margin: 15px 0;
             background: #f1f3f4;
             padding: 15px;
@@ -32,7 +32,7 @@
         }
         .peso-item { text-align: center; }
         .peso-item label { display: block; font-size: 0.7rem; font-weight: bold; margin-bottom: 5px; }
-        .peso-item input { padding: 5px; width: 40px; text-align: center; font-size: 0.9rem; }
+        .peso-item input { padding: 5px; width: 50px; text-align: center; font-size: 0.9rem; }
 
         button { 
             background: var(--primary); color: white; border: none; padding: 12px 20px; 
@@ -42,7 +42,6 @@
         button.secondary { background: var(--secondary); }
         button.success { background: var(--success); }
         button.danger { background: var(--danger); }
-        button.danger:hover { background: #a50e0e; }
 
         .view { display: none; }
         .view.active { display: block; }
@@ -51,7 +50,7 @@
         th, td { text-align: left; padding: 12px; border-bottom: 1px solid #eee; }
 
         pre { background: #202124; color: #ffab40; padding: 15px; border-radius: 8px; overflow-x: auto; font-size: 0.9rem; }
-        .gabarito-banner { background: #e8f0fe; padding: 10px; border-radius: 8px; font-family: monospace; letter-spacing: 2px; margin-bottom: 15px; font-weight: bold; }
+        .gabarito-banner { background: #e8f0fe; padding: 10px; border-radius: 8px; font-family: monospace; letter-spacing: 2px; margin-bottom: 15px; font-weight: bold; text-align: center;}
         
         #feedbackNota {
             font-size: 2.2rem;
@@ -78,22 +77,32 @@
         <div class="card">
             <h2>Configurar Nova Prova</h2>
             <div class="grid-form">
-                <input type="text" id="nomeProva" placeholder="Nome da Prova">
-                <select id="selectTurma">
-                    <option value="">Selecione a Turma</option>
-                    <option value="2B">2B</option>
-                    <option value="2C">2C</option>
-                    <option value="3B">3B</option>
-                    <option value="3C">3C</option>
-                </select>
+                <div>
+                    <label>Nome da Prova</label>
+                    <input type="text" id="nomeProva" placeholder="Ex: Simulado 01">
+                </div>
+                <div>
+                    <label>Turma</label>
+                    <select id="selectTurma">
+                        <option value="">Selecione...</option>
+                        <option value="2B">2B</option>
+                        <option value="2C">2C</option>
+                        <option value="3B">3B</option>
+                        <option value="3C">3C</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Qtd. de Questões</label>
+                    <input type="number" id="qtdQuestoes" value="10" min="1" onchange="gerarInputsPesos()">
+                </div>
             </div>
 
-            <label>Peso das Questões (Baseado no PDF):</label>
+            <label>Defina os Pesos de cada Questão:</label>
             <div class="pesos-container" id="containerPesos"></div>
 
             <div style="margin-bottom: 15px;">
-                <label>Gabarito Oficial (11 letras):</label>
-                <input type="text" id="gabaritoMestre" maxlength="11" style="width: 100%; text-transform: uppercase; font-family: monospace; letter-spacing: 5px;" placeholder="ADBDCACDABB">
+                <label id="labelGabarito">Gabarito Oficial:</label>
+                <input type="text" id="gabaritoMestre" style="width: 100%; text-transform: uppercase; font-family: monospace; letter-spacing: 5px;" placeholder="Digite o gabarito">
             </div>
             
             <button class="success" onclick="iniciarCorrecao()">Começar Correção</button>
@@ -112,11 +121,11 @@
                 
                 <div id="feedbackNota"></div>
                 
-                <input type="text" id="inputRespostas" maxlength="11" autofocus autocomplete="off"
-                       style="font-size: 2.5rem; width: 400px; border: 3px solid var(--primary); text-align: center; text-transform: uppercase; letter-spacing: 8px;">
+                <input type="text" id="inputRespostas" autofocus autocomplete="off"
+                       style="font-size: 2.5rem; width: 80%; max-width: 600px; border: 3px solid var(--primary); text-align: center; text-transform: uppercase; letter-spacing: 8px;">
                 
                 <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: center;">
-                    <button onclick="salvarNotaAluno()" style="padding: 15px 40px; font-size: 1.1rem;">Próximo Aluno (Enter)</button>
+                    <button onclick="salvarNotaAluno()" style="padding: 15px 40px; font-size: 1.1rem;">Próximo (Enter)</button>
                     <button class="danger" onclick="marcarFalta()" style="padding: 15px 20px; font-size: 1.1rem;">FALTOU</button>
                 </div>
             </div>
@@ -131,7 +140,7 @@
     <div id="view-resultado" class="view">
         <div class="card">
             <h2>Correção Concluída!</h2>
-            <p>Alunos ausentes foram removidos da lista final.</p>
+            <p>Os conceitos foram calculados com base na pontuação atingida.</p>
             <pre id="jsonOutput"></pre>
             <button class="success" onclick="downloadJSON()">Baixar JSON</button>
             <button onclick="showView('view-dashboard')">Voltar ao Início</button>
@@ -148,17 +157,27 @@
         "3B": ["Alexandre Bassoli de Castro","Arthur Alexandre Furlanetto","Augusto Búrigo Locks","Bernardo Marçal Costa","Eric Camilo de Souza","Felipe Ricardo de Sousa","Frederico Brasil Laiate","Fylipe Denazio Mello Júnior","Gabriel Nicolli Lozano Leonel","Gabriel Viana Guimarães Kuhnen","Giulia Scharman Henrique","Guilherme Dalsasso Machado","Gustavo Schmitz","Helena da Silva Martins","Helena Pangussat Bequi","Iago Carneiro de Medeiros","João Pedro Lopes","João Pedro Medeiros Guedes","José Renato Raposo Silva","José Vinicius Marques Correia","José Vitor Sabadini Medeiros","Kaio de Oliveira da Silva","Kaio Junckes Dilli","Lívia Jung Schäfer","Lucas Schveitzer Ventura","Maria Luiza Fonseca Gonzaga","Mateus Hoffmann da Silva","Matheus Cardoso Prado","Melissa Severo Silva","Nicolas Osvaldo Soares","Raul Laurentino de Souza","Ricardo Espindola Alves","Sofia Campos Godinho","Thiago Collin Martins","Vanessa Antonella Araújo Tres","Vinícius Ferreira Fernandes Marques Romero","Vinícius Moreira da Silva","Vitor Martinho Lofi"]
     };
 
-    const pesosPadrao = [1.0, 1.0, 0.5, 1.0, 1.0, 1.0, 0.5, 0.5, 1.5, 1.0, 1.0];
     let provaAtual = null;
 
-    const containerPesos = document.getElementById('containerPesos');
-    for(let i=1; i<=11; i++) {
-        containerPesos.innerHTML += `
-            <div class="peso-item">
-                <label>Q${i}</label>
-                <input type="number" step="0.1" class="input-peso" id="p${i}" value="${pesosPadrao[i-1]}">
-            </div>
-        `;
+    // Função para gerar os inputs de peso dinamicamente
+    function gerarInputsPesos() {
+        const qtd = parseInt(document.getElementById('qtdQuestoes').value) || 0;
+        const container = document.getElementById('containerPesos');
+        const gabaritoInput = document.getElementById('gabaritoMestre');
+        
+        container.innerHTML = '';
+        if(qtd > 0) {
+            for(let i=1; i<=qtd; i++) {
+                container.innerHTML += `
+                    <div class="peso-item">
+                        <label>Q${i}</label>
+                        <input type="number" step="0.1" class="input-peso" id="p${i}" value="1.0">
+                    </div>
+                `;
+            }
+            gabaritoInput.maxLength = qtd;
+            document.getElementById('labelGabarito').innerText = `Gabarito Oficial (${qtd} letras):`;
+        }
     }
 
     function showView(viewId) {
@@ -170,12 +189,16 @@
     function iniciarCorrecao() {
         const nome = document.getElementById('nomeProva').value;
         const turma = document.getElementById('selectTurma').value;
+        const qtd = parseInt(document.getElementById('qtdQuestoes').value);
         const gabarito = document.getElementById('gabaritoMestre').value.toUpperCase();
+        
         const pesosColetados = [];
-        for(let i=1; i<=11; i++) pesosColetados.push(parseFloat(document.getElementById(`p${i}`).value) || 0);
+        for(let i=1; i<=qtd; i++) {
+            pesosColetados.push(parseFloat(document.getElementById(`p${i}`).value) || 0);
+        }
 
-        if (!nome || !turma || gabarito.length < 11) {
-            alert("Preencha todos os campos corretamente.");
+        if (!nome || !turma || gabarito.length !== qtd) {
+            alert(`Preencha todos os campos. O gabarito deve ter exatamente ${qtd} caracteres.`);
             return;
         }
 
@@ -195,6 +218,7 @@
     function prepararInterface() {
         document.getElementById('displayNomeProva').innerText = `${provaAtual.nome} | Turma ${provaAtual.turma}`;
         document.getElementById('displayGabarito').innerText = `GABARITO: ${provaAtual.gabarito}`;
+        document.getElementById('inputRespostas').maxLength = provaAtual.gabarito.length;
         atualizarAluno();
     }
 
@@ -209,12 +233,6 @@
         const total = provaAtual.resultados.length;
         document.getElementById('progressoCorrecao').value = (provaAtual.indiceAtual / total) * 100;
         document.getElementById('contadorAlunos').innerText = `Aluno ${provaAtual.indiceAtual + 1} de ${total}`;
-    }
-
-    function marcarFalta() {
-        if(!provaAtual) return;
-        provaAtual.resultados[provaAtual.indiceAtual].ausente = true;
-        avancar();
     }
 
     function calcularNotaParcial(respostas) {
@@ -239,7 +257,7 @@
 
     function salvarNotaAluno() {
         const resp = document.getElementById('inputRespostas').value.toUpperCase();
-        if (resp.length < 11) return;
+        if (resp.length < provaAtual.gabarito.length) return;
 
         const notaFinal = calcularNotaParcial(resp);
         const perc = (notaFinal / provaAtual.maxPontos) * 100;
@@ -250,6 +268,11 @@
 
         provaAtual.resultados[provaAtual.indiceAtual].conceito = conceito;
         provaAtual.resultados[provaAtual.indiceAtual].nota = notaFinal;
+        avancar();
+    }
+
+    function marcarFalta() {
+        provaAtual.resultados[provaAtual.indiceAtual].ausente = true;
         avancar();
     }
 
@@ -271,7 +294,6 @@
         historico.push(provaAtual);
         localStorage.setItem('historicoProvas', JSON.stringify(historico));
 
-        // Formato solicitado: apenas nome e conceito, filtrando os presentes
         const output = provaAtual.resultados
             .filter(r => !r.ausente)
             .map(r => ({ nome: r.nome, conceito: r.conceito }));
@@ -287,10 +309,14 @@
             container.innerHTML = "<p>Nenhuma prova cadastrada.</p>";
             return;
         }
-        let html = "<table><tr><th>Prova</th><th>Turma</th><th>Ação</th></tr>";
+        let html = "<table><tr><th>Prova</th><th>Turma</th><th>Questões</th><th>Ação</th></tr>";
         historico.slice().reverse().forEach(p => {
-            html += `<tr><td>${p.nome}</td><td>${p.turma}</td>
-            <td><button onclick="baixarHistorico(${p.id})">Baixar JSON</button></td></tr>`;
+            html += `<tr>
+                <td>${p.nome}</td>
+                <td>${p.turma}</td>
+                <td>${p.gabarito.length}</td>
+                <td><button onclick="baixarHistorico(${p.id})">Baixar JSON</button></td>
+            </tr>`;
         });
         container.innerHTML = html + "</table>";
     }
@@ -298,16 +324,12 @@
     function baixarHistorico(id) {
         const historico = JSON.parse(localStorage.getItem('historicoProvas') || '[]');
         const p = historico.find(x => x.id === id);
-        
-        const data = p.resultados
-            .filter(r => !r.ausente)
-            .map(r => ({ nome: r.nome, conceito: r.conceito }));
-
+        const data = p.resultados.filter(r => !r.ausente).map(r => ({ nome: r.nome, conceito: r.conceito }));
         const blob = new Blob([JSON.stringify(data, null, 4)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `resultado_${p.turma}.json`;
+        a.download = `resultado_${p.turma}_${p.nome}.json`;
         a.click();
     }
 
@@ -315,6 +337,8 @@
         baixarHistorico(provaAtual.id);
     }
 
+    // Inicialização
+    gerarInputsPesos();
     renderizarDashboard();
 </script>
 </body>
