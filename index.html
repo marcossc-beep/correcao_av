@@ -140,7 +140,7 @@
     <div id="view-resultado" class="view">
         <div class="card">
             <h2>Correção Concluída!</h2>
-            <p>Os conceitos foram calculados com base na pontuação atingida.</p>
+            <p>Os conceitos foram calculados com base na pontuação atingida (0-10).</p>
             <pre id="jsonOutput"></pre>
             <button class="success" onclick="downloadJSON()">Baixar JSON</button>
             <button onclick="showView('view-dashboard')">Voltar ao Início</button>
@@ -159,7 +159,6 @@
 
     let provaAtual = null;
 
-    // Função para gerar os inputs de peso dinamicamente
     function gerarInputsPesos() {
         const qtd = parseInt(document.getElementById('qtdQuestoes').value) || 0;
         const container = document.getElementById('containerPesos');
@@ -248,8 +247,9 @@
     document.getElementById('inputRespostas').addEventListener('input', (e) => {
         const resp = e.target.value.toUpperCase();
         if (resp.length > 0) {
-            const nota = calcularNotaParcial(resp);
-            document.getElementById('feedbackNota').innerText = `${nota.toFixed(1)} / ${provaAtual.maxPontos.toFixed(1)}`;
+            const notaSoma = calcularNotaParcial(resp);
+            const notaDez = (notaSoma / provaAtual.maxPontos) * 10;
+            document.getElementById('feedbackNota').innerText = `Nota: ${notaDez.toFixed(1)}`;
         } else {
             document.getElementById('feedbackNota').innerText = "";
         }
@@ -259,15 +259,23 @@
         const resp = document.getElementById('inputRespostas').value.toUpperCase();
         if (resp.length < provaAtual.gabarito.length) return;
 
-        const notaFinal = calcularNotaParcial(resp);
-        const perc = (notaFinal / provaAtual.maxPontos) * 100;
+        const notaSoma = calcularNotaParcial(resp);
+        
+        // CONVERSÃO PARA ESCALA 0-10
+        // Regra: (Pontos Obtidos / Máximo de Pontos Possíveis) * 10
+        const notaFinal = (notaSoma / provaAtual.maxPontos) * 10;
         
         let conceito = "C";
-        if (perc >= 90) conceito = "A";
-        else if (perc >= 70) conceito = "B";
+        if (notaFinal >= 8.0) {
+            conceito = "A";
+        } else if (notaFinal >= 7.0) {
+            conceito = "B";
+        } else {
+            conceito = "C";
+        }
 
         provaAtual.resultados[provaAtual.indiceAtual].conceito = conceito;
-        provaAtual.resultados[provaAtual.indiceAtual].nota = notaFinal;
+        provaAtual.resultados[provaAtual.indiceAtual].nota = notaFinal.toFixed(1);
         avancar();
     }
 
@@ -337,7 +345,6 @@
         baixarHistorico(provaAtual.id);
     }
 
-    // Inicialização
     gerarInputsPesos();
     renderizarDashboard();
 </script>
